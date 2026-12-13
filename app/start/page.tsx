@@ -37,15 +37,19 @@ function StartForm() {
     if (data.profile) router.replace('/home');
   }, [data.profile, router]);
 
+  const n = Number(number);
+  const nick = nickname.trim();
+  const missing = [
+    !agree && '개인정보 안내 [확인했습니다] 체크',
+    !subject && '과목 선택',
+    !className.trim() && '수강반 이름',
+    !(Number.isInteger(n) && n >= 1 && n <= 40) && '번호(1~40)',
+    !(nick.length >= 2 && nick.length <= 10) && '닉네임(2~10자)',
+  ].filter(Boolean) as string[];
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const n = Number(number);
-    const nick = nickname.trim();
-    if (!agree) return setError('개인정보 안내를 읽고 [확인했습니다]에 체크해 주세요.');
-    if (!subject) return setError('과목을 골라 주세요.');
-    if (!className.trim()) return setError('수강반 이름을 적어 주세요. (선생님이 칠판에 적어 주신 이름)');
-    if (!Number.isInteger(n) || n < 1 || n > 40) return setError('번호는 1부터 40 사이 숫자로 적어 주세요.');
-    if (nick.length < 2 || nick.length > 10) return setError('닉네임은 2~10자로 적어 주세요.');
+    if (missing.length || !subject) return setError('아직 필요한 것: ' + missing.join(', '));
     if (hasBannedWord(nick)) return setError('닉네임에 쓸 수 없는 말이 들어 있어요. 다른 닉네임을 정해 주세요.');
     update((d) => ({
       ...d,
@@ -115,7 +119,12 @@ function StartForm() {
           </Field>
         </Card>
 
-        {error && <Notice tone="danger">{error}</Notice>}
+        {error && (
+          <div role="alert">
+            <Notice tone="danger">{error}</Notice>
+          </div>
+        )}
+
         <button type="submit" className={btn.primary + ' w-full py-3.5 text-lg'}>
           시작하기
         </button>

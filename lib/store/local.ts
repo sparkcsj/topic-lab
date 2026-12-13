@@ -6,25 +6,34 @@ import type { Store } from './types';
 
 const KEY = 'jujae-seolgyeso:v1';
 
+// 학교 PC 정책 등으로 브라우저 저장이 막혀 있어도 화면 이동은 되도록 메모리에도 들고 있는다
+let memory: StudentData | null = null;
+let blocked = false;
+export const storageBlocked = () => blocked;
+
 export const localStore: Store = {
   mode: 'local',
   async load() {
-    let data = emptyData();
+    let data = memory ?? emptyData();
     try {
       const text = window.localStorage.getItem(KEY);
       if (text) data = normalize(JSON.parse(text));
-    } catch {}
+    } catch {
+      blocked = true;
+    }
     return { data, settings: { weeks: config.weeks, popularity: {} } };
   },
   async save(data) {
+    memory = data;
     try {
       window.localStorage.setItem(KEY, JSON.stringify(data));
     } catch {
-      // 저장 공간이 없거나 시크릿 모드 등: 화면은 계속 동작
+      blocked = true; // 저장이 막힘: 메모리로만 동작 (창을 닫으면 사라짐)
     }
   },
   async flush() {},
   async clear() {
+    memory = null;
     try {
       window.localStorage.removeItem(KEY);
     } catch {}

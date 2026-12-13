@@ -8,7 +8,7 @@ import { useStudent } from '@/components/StudentProvider';
 import { btn, Card, input, Notice, Tag } from '@/components/ui';
 import { hasBannedWord } from '@/lib/banned';
 import { BADGES, calcProgress, nextStep } from '@/lib/progress';
-import { exportBackup, importBackup } from '@/lib/store/local';
+import { exportBackup, importBackup, storageBlocked } from '@/lib/store/local';
 import { STATUS_LABEL } from '@/lib/types';
 
 const STEPS = [
@@ -189,6 +189,13 @@ export default function HomePage() {
       {mode === 'local' && (
       <Card>
         <h2 className="text-lg font-bold">💾 내 기록 보관 (로컬 모드)</h2>
+        {storageBlocked() && (
+          <div className="mt-2">
+            <Notice tone="danger">
+              이 브라우저는 기록 저장이 막혀 있어요(학교 PC 설정 등). 창을 닫으면 기록이 사라지니, 수업이 끝나기 전에 <b>[백업 파일 저장]</b>과 <b>계획서 PDF 저장</b>을 꼭 하세요.
+            </Notice>
+          </div>
+        )}
         <p className="mt-2 text-sm text-slate-600">
           기록은 <b>이 컴퓨터의 이 브라우저에만</b> 있어요. 다음 시간에 다른 컴퓨터를 쓰면 <b>백업 파일</b>을 저장해 두었다가 불러오세요.
           공용 PC라면 수업이 끝날 때 기록을 지워 주세요.
