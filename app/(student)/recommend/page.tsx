@@ -4,17 +4,19 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useStudent } from '@/components/StudentProvider';
-import { btn, Card, input, LinkButton, Notice, PageTitle, PrivacyNote, Tag } from '@/components/ui';
+import { btn, Card, Chip, input, LinkButton, Notice, PageTitle, PrivacyNote, Tag } from '@/components/ui';
 import { chooseTopic, hasWizardContent, type StartMode } from '@/lib/actions';
 import { page, recommend } from '@/lib/recommend';
 import { TOPICS } from '@/lib/topics';
-import { LEVEL_LABEL, type Topic } from '@/lib/types';
+import { FIELDS, LEVEL_LABEL, LEVELS, type Field, type Level, type Topic } from '@/lib/types';
 
 export default function RecommendPage() {
   const { data, update, settings } = useStudent();
   const router = useRouter();
   const [own, setOwn] = useState(false);
   const [ownTitle, setOwnTitle] = useState('');
+  const [fieldFilter, setFieldFilter] = useState<Field | null>(null);
+  const [levelFilter, setLevelFilter] = useState<Level | null>(null);
   const { fields, outputs, level } = data.interests;
 
   const result = useMemo(
@@ -40,7 +42,11 @@ export default function RecommendPage() {
     );
   }
 
-  const { items, hasMore } = page(result.list, data.recPage);
+  const filtering = fieldFilter !== null || levelFilter !== null;
+  const filtered = result.list.filter((s) => (!fieldFilter || s.topic.fields.includes(fieldFilter)) && (!levelFilter || s.topic.level === levelFilter));
+  const pageIndex = filtering ? 0 : data.recPage;
+  const { items, hasMore } = filtering ? { items: filtered, hasMore: false } : page(result.list, pageIndex);
+  const levels = LEVELS.slice(0, LEVELS.indexOf(level) + 1);
 
   function start(mode: StartMode, topic?: Topic) {
     if (mode === 'own' && !ownTitle.trim()) return;
@@ -74,12 +80,39 @@ export default function RecommendPage() {
         </Card>
       )}
 
-      <ul className="space-y-4">
-        {items.map(({ topic, score, outsideInterest }) => (
-          <li key={topic.id}>
-            <Card className={data.project.topicId === topic.id ? 'border-2 border-emerald-400' : ''}>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {outsideInterest && <Tag tone="amber">관심 계열 밖이지만 해 볼 만한 주제</Tag>}
+      <Card className="mb-5 space-y-2 py-4 sm:py-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="w-12 text-sm font-semibold text-slate-500">계열</span>
+          <Chip active={fieldFilter === null} onClick={() => setFieldFilter(null)}>
+            전체
+          </Chip>
+          {FIELDS.map((f) => (
+            <Chip key={f} active={fieldFilter === f} onClick={() => setFieldFilter(fieldFilter === f ? null : f)}>
+              {f}
+            </Chip>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="w-12 text-sm font-semibold text-slate-500">수준</span>
+          <Chip active={levelFilter === null} onClick={() => setLevelFilter(null)}>
+            전체
+          </Chip>
+          {levels.map((l) => (
+            <Chip key={l} active={levelFilter === l} onClick={() => setLevelFilter(levelFilter === l ? null : l)}>
+              {LEVEL_LABEL[l]}
+            </Chip>
+          ))}
+        </div>
+        {filtering && <p className="text-sm text-slate-500">조건에 맞는 주제 {filtered.length}개를 모두 보여 줘요.</p>}
+      </Card>
+
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map(({ topic, outsideInterest }) => (
+          <li key={topic.id} className="min-w-0">
+            <article
+              className={`flex h-full flex-col rounded-2xl border bg-white p-4 shadow-sm ${data.project.topicId === topic.id ? 'border-2 border-emerald-400' : 'border-slate-200'}`}
+            >
+              <div className="flex flex-wrap gap-1">
                 {topic.fields.map((f) => (
                   <Tag key={f} tone="brand">
                     {f}
@@ -89,39 +122,38 @@ export default function RecommendPage() {
                   <Tag key={o}>{o}</Tag>
                 ))}
                 <Tag tone="green">{LEVEL_LABEL[topic.level]}</Tag>
-                <span className="ml-auto text-xs text-slate-400" title="추천 점수">
-                  {score}점
-                </span>
               </div>
-              <h2 className="mt-3 text-xl font-bold">{topic.title}</h2>
-              <p className="mt-2 text-slate-700">
-                <span className="font-semibold text-slate-500">탐구 질문 예시 </span>
-                {topic.sampleQuestion}
-              </p>
-              <p className="mt-1 text-slate-700">
-                <span className="font-semibold text-slate-500">추천 데이터 </span>
-                {topic.dataSources}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" className={btn.primary} onClick={() => start('as-is', topic)}>
+              <h2 className="mt-2 text-lg leading-snug font-bold">{topic.title}</h2>
+              <p className="mt-1 grow text-sm text-slate-600">{topic.sampleQuestion}</p>
+              {outsideInterest && <p className="mt-2 text-xs font-semibold text-amber-700">관심 계열 밖이지만 해 볼 만한 주제</p>}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button type="button" className={btn.primary + ' min-h-10 px-4 py-2 text-sm'} onClick={() => start('as-is', topic)}>
                   이 주제로 시작
                 </button>
-                <button type="button" className={btn.secondary} onClick={() => start('tweak', topic)}>
-                  조금 바꿔서 시작
+                <button type="button" className="text-sm font-semibold text-slate-500 underline underline-offset-2 hover:text-slate-800" onClick={() => start('tweak', topic)}>
+                  조금 바꿔서
                 </button>
               </div>
-            </Card>
+            </article>
           </li>
         ))}
       </ul>
+      {items.length === 0 && <p className="text-slate-500">조건에 맞는 주제가 없어요. 필터를 바꿔 보세요.</p>}
 
       <div className="mt-6 flex flex-wrap gap-3">
         {hasMore && (
-          <button type="button" className={btn.secondary} onClick={() => update((d) => ({ ...d, recPage: d.recPage + 1 }))}>
-            다른 추천 보기 ↻
+          <button
+            type="button"
+            className={btn.secondary}
+            onClick={() => {
+              update((d) => ({ ...d, recPage: d.recPage + 1 }));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
+            다른 추천 {Math.min(12, result.list.length - (pageIndex + 1) * 12)}개 더 보기 ↻
           </button>
         )}
-        {data.recPage > 0 && (
+        {!filtering && data.recPage > 0 && (
           <button type="button" className={btn.ghost} onClick={() => update((d) => ({ ...d, recPage: 0 }))}>
             처음 추천으로
           </button>

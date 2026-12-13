@@ -20,7 +20,8 @@ export type RecResult = {
   noCodeTip: boolean; // 엑셀 + 웹앱/AI 안내
 };
 
-export const PAGE_SIZE = 5;
+export const PAGE_SIZE = 12; // 한 화면에 보여 줄 추천 수
+export const MAX_PER_FIELD = 3; // 한 화면에 같은 계열은 최대 3개 (다양하게)
 const levelIndex = (l: Level) => LEVELS.indexOf(l);
 
 // 5.1 후보: 과목이 같거나 공통, 역량이 같거나 낮음
@@ -77,19 +78,39 @@ export function recommend(
     scored.filter((s) => s.score >= 3),
     rand,
   );
-  let list = main;
-  if (main.length < 3) {
-    const extra = sortByScore(
-      scored.filter((s) => s.score < 3 && s.score >= 0),
-      rand,
-    ).map((s) => ({ ...s, outsideInterest: true }));
-    list = [...main, ...extra];
-  }
+  // 관심 계열 밖 주제도 뒤에 이어 붙여 더 다양하게 볼 수 있게 한다 (라벨 표시)
+  const extra = sortByScore(
+    scored.filter((s) => s.score < 3 && s.score >= 0),
+    rand,
+  ).map((s) => ({ ...s, outsideInterest: true }));
+  // 관심 맞춤(main)을 앞에 두되, 한 화면에 같은 계열이 몰리면 다른 계열 주제로 채운다
+  const list = diversify([...main, ...extra]);
   return {
     list,
     fewResults: list.length < 3,
     noCodeTip: input.level === '엑셀' && input.outputs.some((o) => o === '웹앱' || o === 'AI'),
   };
+}
+
+// 한 화면(12개) 안에 같은 계열이 3개를 넘지 않도록 순서를 바꾼다. 점수 순서는 최대한 지킨다.
+export function diversify(items: ScoredTopic[], size = PAGE_SIZE, max = MAX_PER_FIELD): ScoredTopic[] {
+  const rest = [...items];
+  const out: ScoredTopic[] = [];
+  while (rest.length) {
+    const count: Record<string, number> = {};
+    const pageItems: ScoredTopic[] = [];
+    for (let i = 0; i < rest.length && pageItems.length < size; ) {
+      const f = rest[i].topic.fields[0];
+      if ((count[f] ?? 0) < max) {
+        count[f] = (count[f] ?? 0) + 1;
+        pageItems.push(rest.splice(i, 1)[0]);
+      } else i++;
+    }
+    // 다양하게 채울 수 없으면 남은 것으로 채운다
+    while (pageItems.length < size && rest.length) pageItems.push(rest.shift()!);
+    out.push(...pageItems);
+  }
+  return out;
 }
 
 export function page(list: ScoredTopic[], pageIndex: number) {
