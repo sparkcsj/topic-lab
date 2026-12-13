@@ -38,7 +38,7 @@ test('역량보다 어려운 주제와 다른 과목 주제는 후보가 아니�
 });
 
 test('점수 계산 (5.2)', () => {
-  const t: Topic = { id: 'X', title: 'x', subject: '공통', fields: ['공학'], outputs: ['웹앱'], level: '기초', sampleQuestion: '', dataSources: '', isHidden: false };
+  const t: Topic = { id: 'X', title: 'x', subject: '공통', fields: ['공학'], outputs: ['웹앱'], level: '기초', sampleQuestion: '', dataSources: '', searchWords: '', dataColumns: '', isHidden: false };
   const input = { subject: '정보' as const, fields: ['공학' as const], outputs: ['웹앱' as const], level: '기초' as const };
   assert.equal(scoreTopic(t, input), 3 + 2 + 2);
   assert.equal(scoreTopic(t, { ...input, level: '심화' }), 3 + 2 + 1);

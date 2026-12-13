@@ -8,6 +8,10 @@ import { GeminiBox } from './GeminiBox';
 import { btn, Card, Field, input, LinkButton, Notice, PageTitle, PrivacyNote } from './ui';
 import { editProject, finishWizardStep } from '@/lib/actions';
 import { DATA_SOURCES, METHOD_EXAMPLES } from '@/lib/dataSources';
+import { guessSearchWords, sourcesForTopic } from '@/lib/dataGuide';
+import { topicById } from '@/lib/topics';
+import { useState } from 'react';
+import { copyText } from './ui';
 import { LEVEL_LABEL, type Project, type WizardStep } from '@/lib/types';
 
 const META: Record<WizardStep, { n: string; title: string; path: string }> = {
@@ -106,6 +110,7 @@ export function Wizard({ step }: { step: WizardStep }) {
           )}
           {step === 'data' && (
             <>
+              <DataFinder />
               {textField('dataSource', '데이터 출처 이름', { placeholder: '예) 기상자료개방포털 종관기상관측 자료', max: 200 })}
               {textField('dataUrl', '링크', { placeholder: 'https://', max: 300 })}
               {textField('dataColumns', '주요 항목(열)', { rows: 2, placeholder: '예) 날짜, 지역, 평균기온, 강수량', max: 300 })}
@@ -180,10 +185,97 @@ function QuestionExamples() {
   );
 }
 
+function DataFinder() {
+  const { data, update } = useStudent();
+  const p = data.project;
+  const topic = topicById(p.topicId);
+  const sources = sourcesForTopic(topic, `${p.title} ${p.question}`);
+  const words = topic?.searchWords && !topic.searchWords.startsWith('(') ? topic.searchWords : topic?.searchWords?.startsWith('(') ? '' : guessSearchWords(p.title);
+  const selfCollect = topic?.searchWords?.startsWith('(') ? topic.searchWords.slice(1, -1) : '';
+  const columns = topic?.dataColumns ?? '';
+  const [copied, setCopied] = useState(false);
+  const set = (patch: Partial<Project>) => update((d) => editProject(d, patch));
+
+  return (
+    <div className="rounded-2xl border-2 border-brand-500 bg-brand-50 p-4 sm:p-5">
+      <h2 className="text-lg font-bold text-brand-900">🔎 이 주제의 데이터 찾기</h2>
+      {topic && (
+        <p className="mt-1 text-sm text-brand-900">
+          추천 데이터: <b>{topic.dataSources}</b>
+        </p>
+      )}
+
+      {selfCollect && (
+        <p className="mt-3 rounded-xl bg-white p-3 text-sm">
+          이 주제는 <b>{selfCollect}</b>으로 데이터를 직접 모아요. 아래 방법을 따라 해 보세요.
+        </p>
+      )}
+
+      {words && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-white p-3">
+          <span className="text-sm font-semibold text-slate-500">사이트 검색창에 넣을 말</span>
+          <code className="rounded-lg bg-slate-100 px-2 py-1 font-bold">{words}</code>
+          <button
+            type="button"
+            className="rounded-lg border border-slate-300 px-2.5 py-1 text-sm font-semibold hover:bg-slate-50"
+            onClick={async () => setCopied(await copyText(words))}
+          >
+            {copied ? '복사됨 ✓' : '복사'}
+          </button>
+        </div>
+      )}
+
+      {columns && (
+        <div className="mt-3 rounded-xl bg-white p-3">
+          <p className="text-sm font-semibold text-slate-500">이런 항목(열)이 있으면 돼요</p>
+          <p className="mt-1">{columns}</p>
+          {p.dataColumns.trim() !== columns && (
+            <button type="button" className="mt-2 text-sm font-semibold text-brand-700 underline underline-offset-2" onClick={() => set({ dataColumns: columns })}>
+              아래 &lsquo;주요 항목&rsquo; 칸에 넣기
+            </button>
+          )}
+        </div>
+      )}
+
+      <ol className="mt-3 space-y-3">
+        {sources.map((s, i) => (
+          <li key={s.id} className="rounded-xl bg-white p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-bold">
+                {i + 1}. {s.name}
+              </span>
+              <a href={s.url} target="_blank" rel="noreferrer" className="rounded-lg bg-brand-600 px-3 py-1 text-sm font-semibold text-white hover:bg-brand-700">
+                사이트 열기 ↗
+              </a>
+              {(p.dataUrl !== s.url || !p.dataSource.includes(s.name.split(' ')[0])) && (
+                <button
+                  type="button"
+                  className="rounded-lg border border-slate-300 px-2.5 py-1 text-sm font-semibold hover:bg-slate-50"
+                  onClick={() => set({ dataSource: p.dataSource.trim() && !p.dataSource.includes(s.name.split(' ')[0]) ? `${p.dataSource} + ${s.name}` : p.dataSource.trim() || s.name, dataUrl: s.url })}
+                >
+                  이 사이트로 적기
+                </button>
+              )}
+            </div>
+            <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-sm text-slate-700">
+              {s.steps.map((st) => (
+                <li key={st}>{st}</li>
+              ))}
+            </ol>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-sm text-slate-600">
+        💡 사이트 메뉴 이름은 바뀔 수 있어요. 메뉴가 안 보이면 사이트 검색창에 검색어를 넣어 보세요. 그래도 못 찾으면 아래 제미나이 버튼으로 물어보거나, 익명 설문으로 직접 모으는 방법도 있어요.
+      </p>
+    </div>
+  );
+}
+
 function DataExamples() {
   return (
     <Card>
-      <h2 className="font-bold">데이터를 찾을 수 있는 곳</h2>
+      <h2 className="font-bold">다른 데이터 사이트</h2>
       <ul className="mt-3 divide-y divide-slate-100 text-sm">
         {DATA_SOURCES.map((s) => (
           <li key={s.name} className="py-2">

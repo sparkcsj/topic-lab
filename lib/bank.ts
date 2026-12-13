@@ -38,6 +38,8 @@ export function toTopics(rows: Record<string, string>[], errors: string[] = []):
       level: r.level as Level,
       sampleQuestion: r.sample_question,
       dataSources: r.data_sources,
+      searchWords: r.search_words ?? '',
+      dataColumns: r.data_columns ?? '',
       isHidden: /^(y|yes|true|1|예|숨김)$/i.test(r.is_hidden ?? ''),
     });
   });

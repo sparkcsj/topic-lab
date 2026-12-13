@@ -26,6 +26,8 @@ export type Topic = {
   level: Level;
   sampleQuestion: string;
   dataSources: string;
+  searchWords: string; // 데이터 사이트에서 검색할 낱말
+  dataColumns: string; // 필요한 항목(열) 예시
   isHidden: boolean;
 };
 

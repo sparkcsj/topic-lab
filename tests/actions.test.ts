@@ -6,7 +6,7 @@ import { calcProgress } from '../lib/progress';
 import { emptyData } from '../lib/store/empty';
 import type { Topic } from '../lib/types';
 
-const topic: Topic = { id: 'D01', title: '기온 상승과 열대야 일수', subject: '데이터과학', fields: ['자연·의약'], outputs: ['시각화'], level: '기초', sampleQuestion: '열대야는 늘었는가?', dataSources: '기상자료개방포털', isHidden: false };
+const topic: Topic = { id: 'D01', title: '기온 상승과 열대야 일수', subject: '데이터과학', fields: ['자연·의약'], outputs: ['시각화'], level: '기초', sampleQuestion: '열대야는 늘었는가?', dataSources: '기상자료개방포털', searchWords: '', dataColumns: '', isHidden: false };
 
 test('관심사 → 주제 → 마법사 → 제출 흐름', () => {
   let d = emptyData();

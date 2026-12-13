@@ -20,7 +20,7 @@ function emptyState(): StudentState {
   };
 }
 const yes = Object.fromEntries(['A1', 'A2', 'A3', 'A4', 'A5', 'B1', 'B2', 'B3', 'B4', 'B5'].map((c) => [c, 'yes' as const]));
-const topic: Topic = { id: 'D01', title: '열대야', subject: '데이터과학', fields: ['자연·의약'], outputs: ['시각화'], level: '기초', sampleQuestion: 'q?', dataSources: 'kma', isHidden: false };
+const topic: Topic = { id: 'D01', title: '열대야', subject: '데이터과학', fields: ['자연·의약'], outputs: ['시각화'], level: '기초', sampleQuestion: 'q?', dataSources: 'kma', searchWords: '', dataColumns: '', isHidden: false };
 
 function readyClient(): StudentData {
   let d = emptyData();

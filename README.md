@@ -126,6 +126,9 @@ Vercel의 **Settings → Environment Variables** 또는 `.env.local` 파일에 �
 - 산출물: 보고서, 시각화, 웹앱, AI
 - 역량: 엑셀, 기초, 심화 / 과목: 정보, 데이터과학, 공통
 - 여러 개는 쉼표로 (`"공학, 교육"`). 숨기려면 `is_hidden`에 `Y`.
+- `search_words`: ② 데이터 단계에서 학생에게 보여 줄 검색어. 직접 모으는 주제는 `(익명 설문)`처럼 괄호로 적어요.
+- `data_columns`: 필요한 항목(열) 예시. [이 주제로 시작]을 누르면 ② 단계에 미리 채워져요.
+- 데이터 사이트 목록과 찾는 순서는 `lib/dataGuide.ts`에 있어요.
 
 값이 틀리면 `npm run dev`/`npm run build` 때 몇 번째 줄이 틀렸는지 알려 줍니다. 고친 뒤 `npm test`로 후보 수를 다시 셉니다.
 

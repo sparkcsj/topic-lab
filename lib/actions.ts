@@ -1,4 +1,5 @@
 // 학생 기록을 바꾸는 규칙 모음 (상태값, 수정 이력, 배지). 저장 방식과 무관한 순수 함수.
+import { sourcesForTopic } from './dataGuide';
 import { earnedNow } from './progress';
 import type { Project, RevisionReason, StudentData, Topic, WizardStep } from './types';
 
@@ -70,8 +71,8 @@ export function chooseTopic(d: StudentData, mode: StartMode, topic?: Topic, ownT
     question: mode === 'as-is' ? (topic?.sampleQuestion ?? '') : '',
     questionHint: mode === 'own' ? '' : (topic?.sampleQuestion ?? ''),
     dataSource: mode === 'as-is' ? (topic?.dataSources ?? '') : '',
-    dataUrl: '',
-    dataColumns: '',
+    dataUrl: mode === 'as-is' && topic ? (sourcesForTopic(topic, '')[0]?.url ?? '') : '',
+    dataColumns: mode === 'as-is' ? (topic?.dataColumns ?? '') : '',
     method: '',
     tools: '',
     outputDesc: '',
